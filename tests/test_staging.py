@@ -18,7 +18,9 @@ from auditor.actions import (
 def init_repo(repo: Path) -> None:
     """Create a git repo with one commit, so HEAD exists."""
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
-    subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@t.t"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.email", "t@t.t"], check=True
+    )
     subprocess.run(["git", "-C", str(repo), "config", "user.name", "t"], check=True)
     (repo / "package.json").write_text("{}")
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
@@ -189,7 +191,9 @@ def test_staging_works_in_a_repo_without_commits(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
-    subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@t.t"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.email", "t@t.t"], check=True
+    )
     subprocess.run(["git", "-C", str(repo), "config", "user.name", "t"], check=True)
     (repo / ".npmrc").write_text("token")
     (repo / "package-lock.json").write_text("{}")

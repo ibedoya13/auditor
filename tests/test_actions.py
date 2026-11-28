@@ -905,6 +905,8 @@ def test_remediation_commit_adds_and_commits() -> None:
         calls.append(args)
         if args[0] == "status":
             return " M file.txt\n"  # pending changes present
+        if args[0] == "ls-files":
+            return "package.json\0"
         return ""
 
     with (
@@ -915,11 +917,12 @@ def test_remediation_commit_adds_and_commits() -> None:
         run_git_commit_remediation("/repo")
 
     assert calls[0] == ["status", "--porcelain"]  # check pending changes first
-    assert calls[1] == ["add", "-A"]
-    assert calls[2][0] == "commit"
-    assert calls[2][1] == "-m"
-    assert "Remediación de vulnerabilidades" in calls[2][2]
-    assert "2026-09-17 10:30" in calls[2][2]
+    add_call = next(call for call in calls if call[0] == "add")
+    assert add_call[:4] == ["add", "-A", "--", "."]
+    commit_call = next(call for call in calls if call[0] == "commit")
+    assert commit_call[1] == "-m"
+    assert "Remediación de vulnerabilidades" in commit_call[2]
+    assert "2026-09-17 10:30" in commit_call[2]
 
 
 def test_remediation_commit_reports_excluded_secret_files() -> None:
@@ -1006,6 +1009,7 @@ def test_remediation_commit_action_runs_after_confirmation(
     with patch("auditor.actions.git_run") as git_mock:
         git_mock.side_effect = [
             "staged",  # git status
+            "package.json\0",  # git ls-files
             "",  # git add -A
             "",  # git commit
         ]

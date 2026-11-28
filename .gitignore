@@ -29,9 +29,29 @@ hypothesis/
 
 # Environment and config files
 .env
-.env.local
-.env.*.local
+.env.*
 .envrc
+.env.example
+.npmrc
+.pypirc
+.netrc
+
+# Credentials and key material
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+credentials.json
+secrets.json
+service-account.json
+serviceaccount.json
+gcloud.json
 
 # Logs
 logs/

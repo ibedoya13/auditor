@@ -294,13 +294,21 @@ def remediation_commit_message(fixed: datetime | None = None) -> str:
 
 
 def run_git_commit_remediation(repo_path: str) -> str:
-    """Stage every change and commit with the remediation message."""
+    """Stage the pending changes and commit with the remediation message.
+
+    Credential files (``.npmrc``, ``.env.*``, private keys, ...) are
+    left out of the staging area and reported to the user, so they can
+    never ride along with the dependency changes.
+    """
     if not git_run(repo_path, ["status", "--porcelain"]).strip():
         return "No hay cambios pendientes: sin cambios para commitear."
-    git_run(repo_path, ["add", "-A"])
+    excluded = stage_remediation_changes(repo_path)
     message = remediation_commit_message()
     git_run(repo_path, ["commit", "-m", message])
-    return f"Commit creado: '{message}'."
+    lines = [f"Commit creado: '{message}'."]
+    if excluded:
+        lines.append(SECRET_EXCLUDED_MESSAGE.format(files=", ".join(excluded)))
+    return "\n".join(lines)
 
 
 class RepoActions(Screen[None]):
