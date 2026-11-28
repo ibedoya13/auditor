@@ -922,6 +922,32 @@ def test_remediation_commit_adds_and_commits() -> None:
     assert "2026-09-17 10:30" in calls[2][2]
 
 
+def test_remediation_commit_reports_excluded_secret_files() -> None:
+    """When a credential file is left out, the user is told about it."""
+    calls: list[list[str]] = []
+
+    def fake_git_run(repo_path: str, args: list[str]) -> str:
+        calls.append(args)
+        if args[0] == "status":
+            return " M package-lock.json\n"
+        if args[0] == "ls-files":
+            return ".npmrc\0package.json\0"
+        return ""
+
+    with (
+        patch("auditor.actions.git_run", side_effect=fake_git_run),
+        patch("auditor.actions.datetime") as dt_mock,
+    ):
+        dt_mock.now.return_value = datetime(2026, 9, 17, 10, 30)
+        output = run_git_commit_remediation("/repo")
+
+    assert ".npmrc" in output
+    assert "credenciales" in output.lower()
+    # the credential file is excluded from the staging pathspec
+    add_call = next(call for call in calls if call[0] == "add")
+    assert ":(exclude,literal).npmrc" in add_call
+
+
 def test_remediation_commit_without_changes_reports_it() -> None:
     """With nothing to commit, the action says so instead of failing."""
 

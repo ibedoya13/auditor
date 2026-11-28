@@ -35,9 +35,9 @@ class DirectoryBrowser(Screen[Path]):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield Static(str(self.path), id="current-path")
+        yield Static(str(self.path), id="current-path", markup=False)
         yield ListView(id="directory-list")
-        yield Static("", id="status")
+        yield Static("", id="status", markup=False)
         yield Footer()
 
     def on_mount(self) -> None:
@@ -53,7 +53,7 @@ class DirectoryBrowser(Screen[Path]):
             if entry.is_dir() and not entry.name.startswith(".")
         )
         for directory in self._entries:
-            listing.append(ListItem(Label(directory.name)))
+            listing.append(ListItem(Label(directory.name, markup=False)))
         listing.index = 0  # clear() resets the cursor; restore it to the top
         self.query_one("#current-path", Static).update(str(self.path))
         self.query_one("#status", Static).update("")

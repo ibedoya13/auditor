@@ -25,6 +25,7 @@ from textual.widgets import (
 
 from auditor.audit import parse_vulnerabilities
 from auditor.runtime import binary_available
+from auditor.secrets import is_secret_file
 
 Runner = Callable[[str], str]
 
@@ -145,6 +146,42 @@ def git_run(repo_path: str, args: list[str]) -> str:
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "Error de git")
     return result.stdout
+
+
+#: Message shown when credential files were kept out of the commit.
+SECRET_EXCLUDED_MESSAGE = (
+    "Archivos con posibles credenciales excluidos del commit: {files}. "
+    "Se dejaron sin trackear en el repositorio."
+)
+
+
+def _secret_files_in_repo(repo_path: str) -> list[str]:
+    """List every credential file present in the repo, tracked or not.
+
+    A tracked file is included as well: the auditor's commit should only
+    carry dependency changes, and a credential file must never ride
+    along with them.
+    """
+    files = git_run(
+        repo_path,
+        ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    ).split("\0")
+    return sorted(path for path in files if path and is_secret_file(path))
+
+
+def stage_remediation_changes(repo_path: str) -> list[str]:
+    """Stage the pending changes, leaving credential files out.
+
+    Returns the paths that were excluded from the staging area because
+    their name matches a credential convention. The excluded files stay
+    on disk, untracked, so the user can decide what to do with them.
+    """
+    excluded = _secret_files_in_repo(repo_path)
+    pathspec = ["add", "-A", "--", "."]
+    for path in excluded:
+        pathspec.append(f":(exclude,literal){path}")
+    git_run(repo_path, pathspec)
+    return excluded
 
 
 def run_git_clean(repo_path: str) -> str:
@@ -280,7 +317,7 @@ class RepoActions(Screen[None]):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield Static(str(self.repo_path), id="repo-path")
+        yield Static(str(self.repo_path), id="repo-path", markup=False)
         yield ListView(id="actions-list")
         yield Static("", id="action-output", markup=False)
         yield Footer()
